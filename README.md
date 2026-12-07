@@ -12,6 +12,8 @@
   <a href="https://github.com/MusaibUmar/GamePassCatalogue_playnite/releases/latest"><img src="https://img.shields.io/github/v/release/MusaibUmar/GamePassCatalogue_playnite?label=Download&style=for-the-badge" alt="Download the latest release"></a>
 </p>
 
+<p align="center"><img src="docs/library.png" alt="Playnite library with the plugin's games"></p>
+
 > Unofficial community plugin. Not affiliated with, endorsed by, or sponsored by Microsoft. Xbox and Xbox Game Pass are trademarks of Microsoft Corporation.
 
 ## Install in 3 steps
@@ -31,6 +33,12 @@
 - **Tags:** the list each game is on, "Leaving soon (last day …)", "Coming soon (arrives …)" and "New this <month>"
 - **Play button:** open the game in the Xbox app, stream it in your browser (xbox.com/play, where cloud is offered), or ask each time
 - **No login:** reads a free public catalogue API, and keeps the last copy for when it's offline
+
+<p align="center">
+  <img src="docs/details.png" width="260" alt="Game details page">
+  &nbsp;
+  <img src="docs/settings.png" width="560" alt="Settings: country, plan and platforms">
+</p>
 
 ## Updating
 
@@ -55,3 +63,8 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
 This compiles with `csc` against `Playnite.SDK.dll` from `%LOCALAPPDATA%\Playnite` and writes the `.pext` to `dist\`.
+
+## Changing your choices later
+
+- **Settings:** Add-ons → Extensions settings → Libraries → the plugin. After saving, run **Update Game Library** for it.
+- **Hiding a single game for good:** remove it from Playnite and tick *Exclude from future imports*.

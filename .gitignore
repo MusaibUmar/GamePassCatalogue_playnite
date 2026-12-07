@@ -2,3 +2,5 @@ bin/
 dist/
 # the 2048 px source logo; icon.png is made from it
 *.jpg
+# raw screenshots; the README uses the trimmed copies in docs/
+screenshots/

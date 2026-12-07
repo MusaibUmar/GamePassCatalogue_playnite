@@ -1,0 +1,4 @@
+bin/
+dist/
+# the 2048 px source logo; icon.png is made from it
+*.jpg

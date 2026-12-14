@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -11,6 +11,7 @@ using GamePassCatalogue;
 
 // 1. Countries without cloud, and PC-Game-Pass-only countries: what the settings offer and what gets imported.
 // 2. API down: with a saved copy (used, marked stale) and without one (clear error, no crash).
+// 3. Details as a monthly base plus what's new since, merged; games.json when the API doesn't have them.
 static class EdgeCheck
 {
     static int failures;
@@ -26,6 +27,7 @@ static class EdgeCheck
         FakePlayniteJson.Install();
         Countries(a[0]);
         ApiDown(a[0]);
+        BaseAndNew(a[0]);
         Console.WriteLine(failures == 0 ? "ALL PASSED" : failures + " FAILED");
         Environment.Exit(failures);
     }
@@ -99,7 +101,32 @@ static class EdgeCheck
         Console.WriteLine("API up again:");
         var r3 = api.Load(new GamePassSettings { Country = "GR" });
         Expect(r3.Market?.games?.Count > 0 && !r3.FromStaleCache && r3.Error == null, $"fresh copy downloaded ({r3.Market?.games?.Count} games); error: {r3.Error}");
-        Expect(File.Exists(Path.Combine(dir, "gamepass_games.json.etag")), "ETag saved for cheap re-checks");
+        Expect(File.Exists(Path.Combine(dir, "gamepass_details_base.json.etag")) || File.Exists(Path.Combine(dir, "gamepass_games.json.etag")), "ETag saved for cheap re-checks");
+        Directory.Delete(dir, true);
+    }
+
+    static void BaseAndNew(string exp)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "gp_basenew_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var down = new GamePassSettings { Country = "US", ApiUrl = "https://127.0.0.1:9/" };
+        File.Copy(Path.Combine(exp, "US.json"), Path.Combine(dir, "gamepass_US.json"));
+        File.Copy(Path.Combine(exp, "details_base.json"), Path.Combine(dir, "gamepass_details_base.json"));
+        var some = JsonConvert.DeserializeObject<Dictionary<string, GameDetails>>(File.ReadAllText(Path.Combine(exp, "details_base.json"))).Keys.First();
+        File.WriteAllText(Path.Combine(dir, "gamepass_details_new.json"), "{\"" + some + "\":{\"title\":\"Changed\"},\"9NEWGAME0001\":{\"title\":\"New\"}}");
+        foreach (var f in Directory.GetFiles(dir)) File.SetLastWriteTimeUtc(f, DateTime.UtcNow);
+
+        Console.WriteLine("Details from a saved base and new (no request needed):");
+        var r = new ApiClient(dir, new Version(0, 5)).Load(down);
+        Expect(r.Error == null && r.Details.Count > 900, $"base loaded ({r.Details.Count} games); error: {r.Error}");
+        Expect(r.Details[some].title == "Changed" && r.Details["9NEWGAME0001"].title == "New", "new replaces and adds to the base");
+        Expect(r.Market.games.All(g => g.coming || r.Details.ContainsKey(g.id)), "every playable US game has details");
+
+        Console.WriteLine("Live API (base/new, or games.json from an older Worker):");
+        var live = Path.Combine(dir, "live");
+        var r2 = new ApiClient(live, new Version(0, 5)).Load(new GamePassSettings { Country = "US" });
+        var used = File.Exists(Path.Combine(live, "gamepass_details_base.json")) ? "base/new" : "games.json";
+        Expect(r2.Error == null && r2.Details.Count > 900, $"details loaded from {used} ({r2.Details.Count} games); error: {r2.Error}");
         Directory.Delete(dir, true);
     }
 }

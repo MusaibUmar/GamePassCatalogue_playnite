@@ -38,7 +38,7 @@ namespace GamePassCatalogue
             var country = Options.IsKnown(s.Country) ? s.Country : "US";
             var hours = Math.Min(168, Math.Max(1, s.CacheHours));
             var market = Get<MarketFile>(s.ApiUrl, $"gamepass/{country}.json", $"gamepass_{country}.json", hours, m => m?.games?.Count > 0);
-            var details = Get<Dictionary<string, GameDetails>>(s.ApiUrl, "gamepass/games.json", "gamepass_games.json", hours, d => d?.Count > 0);
+            var details = Details(s.ApiUrl, hours);
             return new Result
             {
                 Market = market.Data,
@@ -54,6 +54,18 @@ namespace GamePassCatalogue
             if (!Options.IsKnown(country)) return null;
             var hours = Math.Min(168, Math.Max(1, s.CacheHours));
             return Get<MarketFile>(s.ApiUrl, $"gamepass/{country}.json", $"gamepass_{country}.json", hours, m => m?.games?.Count > 0).Data;
+        }
+
+        // A base frozen for 3 months plus the few games added or changed since, merged here: a new game no longer means
+        // downloading every game's details again (1.3-1.5 MB). games.json (all details) if the API doesn't have them.
+        private Fetched<Dictionary<string, GameDetails>> Details(string apiUrl, int hours)
+        {
+            var all = Get<Dictionary<string, GameDetails>>(apiUrl, "gamepass/details_base.json", "gamepass_details_base.json", hours, d => d?.Count > 0);
+            var fresh = all.Data == null ? null : Get<Dictionary<string, GameDetails>>(apiUrl, "gamepass/details_new.json", "gamepass_details_new.json", hours, d => d != null);
+            if (fresh?.Data == null)
+                return Get<Dictionary<string, GameDetails>>(apiUrl, "gamepass/games.json", "gamepass_games.json", hours, d => d?.Count > 0);
+            foreach (var kv in fresh.Data) all.Data[kv.Key] = kv.Value;
+            return new Fetched<Dictionary<string, GameDetails>> { Data = all.Data, Stale = all.Stale || fresh.Stale, Error = all.Error ?? fresh.Error };
         }
 
         private class Fetched<T>
